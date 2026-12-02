@@ -1,0 +1,112 @@
+paths:
+  lists:
+    get:
+      tags: [Comparison Lists]
+      summary: Получение метаданных всех списков сравнения
+      operationId: getComparisonLists
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Список метаданных.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: integer }
+                    db_path: { type: string }
+                    serial_version: { type: integer, description: Глобальный номер версии (SOA Serial). }
+
+  records:
+    get:
+      tags: [Comparison Lists]
+      summary: Получение записей конкретного списка
+      operationId: getComparisonRecords
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: list_id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Записи списка.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: integer }
+                    data: { type: object, description: Произвольный JSON-набор полей. }
+                    record_version: { type: integer }
+
+  version:
+    get:
+      tags: [Comparison Lists]
+      summary: Получение текущей версии списка (для синхронизации)
+      operationId: getComparisonVersion
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: list_id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Текущая версия.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  list_id: { type: integer }
+                  serial_version: { type: integer }
+        '404': { description: Список не найден. }
+
+  batch:
+    post:
+      tags: [Comparison Lists]
+      summary: Пакетное обновление записей (IXFR-аналог)
+      description: >
+        Применяет пакет операций (add/update/delete) в рамках одной транзакции SQLite.
+        При успешном завершении отправляет сигнал SIGUSR1 в C++-сервис для Hot-Reload.
+      operationId: applyComparisonBatch
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [list_id, version, operations]
+              properties:
+                list_id: { type: integer }
+                version: { type: integer, description: Ожидаемая версия списка (защита от устаревших дельт). }
+                operations:
+                  type: array
+                  items:
+                    type: object
+                    required: [op, data]
+                    properties:
+                      op: { type: string, enum: [add, update, delete] }
+                      record_id: { type: integer, description: Обязателен для update и delete. }
+                      data: { type: object, description: JSON-объект с произвольными полями. }
+      responses:
+        '200':
+          description: Пакет применен, SIGUSR1 отправлен.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [success] }
+                  new_version: { type: integer }
+        '400':
+          description: Ошибка валидации, конфликт версий или откат транзакции.
+          content:
+            application/json:
+              schema: { $ref: 'components.yaml#/components/schemas/ErrorResponse' }

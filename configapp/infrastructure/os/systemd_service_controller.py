@@ -1,15 +1,13 @@
 import os
-import signal
 import subprocess
 from pathlib import Path
 from typing import Optional
-
 from domain.ports.service_controller import ServiceController
 from domain.value_objects.service_state import ServiceState
 
 class SystemdServiceController(ServiceController):
     """Управление жизненным циклом сервиса через systemd и прямую отправку сигналов."""
-
+    
     def __init__(self, pid_file: Path, service_name: str):
         self._pid_file = pid_file
         self._service_name = service_name
@@ -18,7 +16,6 @@ class SystemdServiceController(ServiceController):
         pid = self._read_pid()
         if pid is None:
             return ServiceState(is_active=False, pid=None, status_text="inactive (no pid file)")
-        
         if self._is_pid_alive(pid):
             return ServiceState(is_active=True, pid=pid, status_text="active")
         else:
@@ -30,12 +27,19 @@ class SystemdServiceController(ServiceController):
         if pid is None or not self._is_pid_alive(pid):
             raise RuntimeError("Service is not running. Cannot send SIGHUP.")
         
-        os.kill(pid, signal.SIGHUP)
+        # Используем sudo для отправки сигнала, так как процесс может быть запущен от root
+        result = subprocess.run(
+            ['sudo', 'kill', '-HUP', str(pid)],
+            capture_output=True, text=True
+        )
+        if result.returncode != 0:
+            raise RuntimeError(f"Failed to send SIGHUP: {result.stderr}")
 
     def restart(self) -> None:
         """Инициирует полную перезагрузку через systemctl."""
+        # Используем sudo для управления systemd-юнитом
         result = subprocess.run(
-            ['systemctl', 'restart', self._service_name],
+            ['sudo', 'systemctl', 'restart', self._service_name],
             capture_output=True, text=True
         )
         if result.returncode != 0:
@@ -51,8 +55,8 @@ class SystemdServiceController(ServiceController):
             return None
 
     def _is_pid_alive(self, pid: int) -> bool:
-        try:
-            os.kill(pid, 0)
-            return True
-        except OSError:
-            return False
+        """
+        Проверяет, жив ли процесс, через файловую систему /proc.
+        Это не требует прав sudo и работает даже для процессов, принадлежащих root.
+        """
+        return Path(f"/proc/{pid}").exists()

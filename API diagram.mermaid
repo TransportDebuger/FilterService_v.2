@@ -1,0 +1,59 @@
+flowchart TD
+    %% ==========================================
+    %% Стили для модулей
+    %% ==========================================
+    classDef auth fill:#dbeafe,stroke:#2563eb,stroke-width:1.5px,color:#1e3a8a
+    classDef config fill:#f0fdf4,stroke:#16a34a,stroke-width:1.5px,color:#14532d
+    classDef service fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#78350f
+    classDef export fill:#fce7f3,stroke:#db2777,stroke-width:1.5px,color:#831843
+    classDef comp fill:#e0e7ff,stroke:#4f46e5,stroke-width:1.5px,color:#312e81
+
+    %% ==========================================
+    %% Модуль аутентификации
+    %% ==========================================
+    subgraph Auth ["Authentication (/api/v1/auth)"]
+        direction TB
+        A1["POST /login<br/>Первичная аутентификация. Верификация bcrypt-хеша,<br/>выпуск пары JWT (access/refresh)."]:::auth
+        A2["POST /refresh<br/>Пролонгация сессии. Обмен валидного<br/>refresh-токена на новую пару JWT."]:::auth
+    end
+
+    %% ==========================================
+    %% Модуль управления конфигурацией
+    %% ==========================================
+    subgraph Config ["Configuration (/api/v1/config)"]
+        direction TB
+        C1["GET /<br/>Чтение config.json. Возврат тела JSON<br/>и заголовка ETag (хеш состояния)."]:::config
+        C2["PATCH /<br/>Применение JSON Patch (RFC 6902).<br/>Обязателен заголовок If-Match (ETag).<br/>Валидация схемы, атомарная запись,<br/>отправка SIGHUP в C++-сервис."]:::config
+    end
+
+    %% ==========================================
+    %% Модуль управления сервисом
+    %% ==========================================
+    subgraph Svc ["Service Management (/api/v1/service)"]
+        direction TB
+        S1["GET /status<br/>Опрос systemd / PID-файла.<br/>Возврат статуса (active/inactive),<br/>PID и времени аптайма."]:::service
+        S2["POST /restart<br/>Инициация полной перезагрузки<br/>C++-демона через systemctl restart."]:::service
+    end
+
+    %% ==========================================
+    %% Модуль обмена данными (Pull/Push)
+    %% ==========================================
+    subgraph Exp ["Exchange (/api/v1/export)"]
+        direction TB
+        E1["GET /profiles<br/>Выгрузка реестра профилей<br/>транспорта (Webhook, RabbitMQ)."]:::export
+        E2["POST /profiles<br/>Создание или модификация<br/>профиля транспорта и правил ACK."]:::export
+        E3["GET /manifest<br/>Генерация реестра файлов с<br/>HMAC-подписями для Pull-модели."]:::export
+        E4["GET /download/{token}<br/>Отдача бинарного файла после<br/>криптографической верификации HMAC."]:::export
+        E5["POST /ack<br/>Фиксация факта доставки (ACK).<br/>Физическое удаление или архивация файла."]:::export
+    end
+
+    %% ==========================================
+    %% Модуль списков сравнения
+    %% ==========================================
+    subgraph Comp ["Comparison Lists (/api/v1/comparison)"]
+        direction TB
+        M1["GET /lists<br/>Получение метаданных всех списков<br/>(ID, serial_version / SOA Serial)."]:::comp
+        M2["GET /records/{list_id}<br/>Дамп всех активных записей<br/>списка (произвольный JSON)."]:::comp
+        M3["GET /version/{list_id}<br/>Чтение текущего serial_version<br/>для выявления рассинхронизации."]:::comp
+        M4["POST /batch<br/>Транзакционное применение дельт<br/>(IXFR-аналог). Инкремент версии,<br/>COMMIT в SQLite, отправка SIGUSR1."]:::comp
+    end

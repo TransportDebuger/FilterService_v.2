@@ -1,0 +1,51 @@
+paths:
+  config:
+    get:
+      tags: [Configuration]
+      summary: Получение текущей конфигурации
+      operationId: getConfiguration
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Конфигурация прочитана.
+          headers:
+            ETag: { schema: { type: string }, description: Хеш состояния конфигурации. }
+          content:
+            application/json:
+              schema: { type: object, description: Динамическая структура (config.json). }
+        '401':
+          description: Ошибка авторизации.
+          
+    patch:
+      tags: [Configuration]
+      summary: Частичное обновление конфигурации (JSON Patch)
+      operationId: updateConfiguration
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          schema: { type: string }
+          description: Значение ETag для предотвращения конфликтов (Optimistic Concurrency Control).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                required: [op, path]
+                properties:
+                  op: { type: string, enum: [add, remove, replace, move, copy, test] }
+                  path: { type: string, description: JSON Pointer (RFC 6901). }
+                  value: { description: Новое значение. }
+      responses:
+        '200':
+          description: Конфигурация обновлена, сигнал SIGHUP отправлен.
+          headers:
+            ETag: { schema: { type: string } }
+        '400':
+          description: Ошибка валидации JSON Schema или синтаксиса Patch.
+        '412':
+          description: Предусловие не выполнено (ETag mismatch).

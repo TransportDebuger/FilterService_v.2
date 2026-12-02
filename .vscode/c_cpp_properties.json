@@ -1,16 +1,38 @@
 {
     "configurations": [
         {
-            "name": "Linux",
+            "name": "Win32",
             "includePath": [
+                "${workspaceFolder}/libs/stc_logger/include/**",
+                "${workspaceFolder}/libs/stc_signal_router/include/**",
+                "${workspaceFolder}/libs/stc_metrics_collector/include/**",
+                "${workspaceFolder}/libs/stc_fs/include/**",
                 "${workspaceFolder}/**"
             ],
-            "defines": [],
-            "compilerPath": "/usr/bin/gcc",
-            "intelliSenseMode": "linux-gcc-x64",
-            "cppStandard": "c++20",
+            "defines": [
+                "_DEBUG",
+                "UNICODE",
+                "_UNICODE"
+            ],
+            "compilerPath": "C:\\msys64\\ucrt64\\bin\\gcc.exe",
             "cStandard": "c11",
-            "compilerArgs": []
+            "cppStandard": "c++20",
+            "intelliSenseMode": "windows-gcc-x64",
+            "configurationProvider": "ms-vscode.makefile-tools"
+        },
+        {
+            "name": "Linux",
+            "includePath": [
+                "${workspaceFolder}/libs/stc_logger/include/**",
+                "${workspaceFolder}/libs/stc_signal_router/include/**",
+                "${workspaceFolder}/libs/stc_metrics_collector/include/**",
+                "${workspaceFolder}/**"
+            ],
+            "compilerPath": "/usr/bin/gcc",
+            "cStandard": "c11",
+            "cppStandard": "c++20",
+            "intelliSenseMode": "linux-gcc-x64",
+            "configurationProvider": "ms-vscode.makefile-tools"
         }
     ],
     "version": 4

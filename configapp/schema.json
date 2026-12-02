@@ -1,0 +1,132 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "XmlFilter Service Configuration",
+  "type": "object",
+  "required": ["defaults", "environments"],
+  "properties": {
+    "defaults": {
+      "type": "object",
+      "required": ["logging", "sources"],
+      "properties": {
+        "logging": {
+          "type": "object",
+          "properties": {
+            "level": { "type": "string", "enum": ["trace", "debug", "info", "warning", "error", "critical"] },
+            "formatter": { "type": "string" },
+            "max_file_size": { "type": "integer" }
+          }
+        },
+        "sources": {
+          "type": "object",
+          "properties": {
+            "file_mask": { "type": "string" },
+            "processed_dir": { "type": "string" },
+            "bad_dir": { "type": "string" },
+            "excluded_dir": { "type": "string" },
+            "temp_dir": { "type": "string" },
+            "filtered_template": { "type": "string" },
+            "excluded_template": { "type": "string" }
+          }
+        }
+      }
+    },
+    "environments": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["sources"],
+        "properties": {
+          "metrics_port": { "type": "integer" },
+          "comparison_list": { "type": "string" },
+          "logging": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["type", "level"],
+              "properties": {
+                "type": { "type": "string", "enum": ["console", "sync_file", "async_file"] },
+                "level": { "type": "string" },
+                "file": { "type": "string" },
+                "formatter": { "type": "string" },
+                "rotation": {
+                  "type": "object",
+                  "properties": {
+                    "type": { "type": "string", "enum": ["size", "time", "circular"] },
+                    "max_size_mb": { "type": "number" },
+                    "max_archives": { "type": "integer" },
+                    "interval_sec": { "type": "integer" },
+                    "time_format": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "type", "path", "file_mask", "processed_dir", "excluded_dir", "bad_dir", "enabled"],
+              "properties": {
+                "name": { "type": "string" },
+                "type": { "type": "string", "enum": ["local", "ftp", "smb"] },
+                "path": { "type": "string" },
+                "file_mask": { "type": "string" },
+                "processed_dir": { "type": "string" },
+                "excluded_dir": { "type": "string" },
+                "bad_dir": { "type": "string" },
+                "temp_dir": { "type": "string" },
+                "filtered_template": { "type": "string" },
+                "excluded_template": { "type": "string" },
+                "monitoring_strategy": { "type": "string", "enum": ["auto", "inotify", "polling"] },
+                "filtering_enabled": { "type": "boolean" },
+                "check_interval": { "type": "integer" },
+                "enabled": { "type": "boolean" },
+                "xml_filter": {
+                  "type": "object",
+                  "properties": {
+                    "object_name": { "type": "string" },
+                    "object_namespace_uri": { "type": "string" },
+                    "record_count": {
+                      "type": "object",
+                      "properties": {
+                        "path": { "type": "string" }
+                      }
+                    },
+                    "auto_register_namespaces": { "type": "boolean" },
+                    "logic_operator": { "type": "string", "enum": ["AND", "OR", "MAJORITY", "WEIGHTED"] },
+                    "threshold": { "type": "number" },
+                    "comparison_list": { "type": "string" },
+                    "namespaces": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["prefix", "uri"],
+                        "properties": {
+                          "prefix": { "type": "string" },
+                          "uri": { "type": "string" }
+                        }
+                      }
+                    },
+                    "criteria": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["path", "csv_column", "required", "weight"],
+                        "properties": {
+                          "path": { "type": "string" },
+                          "csv_column": { "type": "string" },
+                          "required": { "type": "boolean" },
+                          "weight": { "type": "number" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

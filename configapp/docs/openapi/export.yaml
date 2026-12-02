@@ -1,0 +1,97 @@
+paths:
+  profiles:
+    get:
+      tags: [Exchange]
+      summary: Получение списка профилей экспорта
+      operationId: getExportProfiles
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Список профилей.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: object, description: Профиль транспорта (Webhook/RabbitMQ). }
+                
+    post:
+      tags: [Exchange]
+      summary: Создание или обновление профиля экспорта
+      operationId: createExportProfile
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source_name, transport_type, transport_config, ack_action]
+              properties:
+                source_name: { type: string }
+                transport_type: { type: string, enum: [webhook, rabbitmq] }
+                transport_config: { type: object }
+                ack_action: { type: string, enum: [delete, move_to_archive] }
+      responses:
+        '201': { description: Профиль создан. }
+        '400': { description: Ошибка валидации. }
+
+  manifest:
+    get:
+      tags: [Exchange]
+      summary: Генерация манифеста файлов для внешней системы
+      operationId: generateManifest
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: source_name
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Манифест сгенерирован.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  files:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        filename: { type: string }
+                        download_url: { type: string, format: uri }
+                        hmac_signature: { type: string }
+
+  download:
+    get:
+      tags: [Exchange]
+      summary: Скачивание файла по HMAC-токену
+      operationId: downloadFile
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Файл передан.
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '401': { description: Токен истек или подделан. }
+        '404': { description: Файл не найден. }
+
+  ack:
+    post:
+      tags: [Exchange]
+      summary: Подтверждение (ACK) обработки файла внешней системой
+      operationId: processAcknowledgment
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: ACK принят, файл удален/архивирован. }
+        '401': { description: Неверный токен. }

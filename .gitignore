@@ -43,6 +43,10 @@ build/
 out/
 cmake-build-*/
 
+# Configuration
+config/
+config.json
+
 # IDE files
 .vscode/
 .idea/
@@ -101,3 +105,15 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+
+*.rar
+
+# Data Lists
+*.xml
+*.csv
+
+# GigaCode
+.gigacode/
+
+# Enviroment
+.env*

@@ -1,0 +1,30 @@
+paths:
+  status:
+    get:
+      tags: [Service Management]
+      summary: Получение статуса C++-сервиса
+      operationId: getServiceStatus
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Статус успешно получен.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [running, stopped, error] }
+                  pid: { type: integer, nullable: true }
+                  uptime_seconds: { type: integer, nullable: true }
+                  
+  restart:
+    post:
+      tags: [Service Management]
+      summary: Перезапуск C++-сервиса
+      operationId: restartService
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Команда на перезапуск отправлена (systemctl restart).
+        '500':
+          description: Ошибка взаимодействия с systemd.

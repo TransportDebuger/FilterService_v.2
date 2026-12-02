@@ -1,0 +1,59 @@
+Vagrant.configure("2") do |config|
+  config.vm.box = "ubuntu/jammy64"
+  config.vm.box_check_update = false # Отключаем проверку обновлений, а то процесс может быть долгим
+  config.vm.boot_timeout = 600 # Время ожидания загрузки виртуальной машины
+  
+  config.vm.provider "virtualbox" do |vb|
+    vb.gui = false # Запускать в режиме headless
+    vb.cpus = 2 # Не больше двух ядер
+    vb.memory = 4096 # Для тестов хватит и этого
+  end
+
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  config.vm.define "xmlfilter-server" do |server|
+    server.vm.provider "virtualbox" do |vb|
+      vb.name = "xmlfilter-server"
+    end
+    server.vm.hostname = "xmlfilter-server"
+    server.vm.network "private_network", ip: "192.168.56.10"
+
+    # Проброс портов
+    server.vm.network "forwarded_port", guest: 22, host: 2222, id: "ssh" # SSH
+    server.vm.network "forwarded_port", guest: 5000, host: 5000, id: "http" # Flask app
+    server.vm.network "forwarded_port", guest: 9090, host: 9090, id: "metrics" # C++ Prometheus
+
+    # Синхронизация директорий
+    server.vm.synced_folder "../test/app_bin", "/opt/xmlfilter/bin",
+      owner: "vagrant", group: "vagrant",
+      mount_options: ["dmode=775", "fmode=755"], type: "rsync"
+      
+    server.vm.synced_folder "../test/web_app", "/opt/xmlfilter/web_app",
+      owner: "vagrant", group: "vagrant",
+      mount_options: ["dmode=775", "fmode=664"], type: "rsync"
+
+    server.vm.synced_folder "../test/app_config", "/opt/xmlfilter/config",
+      owner: "vagrant", group: "vagrant",
+      mount_options: ["dmode=775", "fmode=664"]
+
+    # УДАЛЕНО: server.vm.synced_folder "../test/app_comparison_list", "/opt/xmlfilter/list" (Переход на SQLite)
+
+    server.vm.synced_folder "../test/app_logs", "/var/log/xmlfilter",
+      owner: "vagrant", group: "vagrant",
+      mount_options: ["dmode=775", "fmode=664"]
+    server.vm.synced_folder "../test/incoming", "/host/incoming",
+      owner: "vagrant", group: "vagrant",
+      mount_options: ["dmode=775", "fmode=664"]
+    server.vm.synced_folder "../test/outgoing", "/host/outgoing",
+      owner: "vagrant", group: "vagrant",
+      mount_options: ["dmode=775", "fmode=664"]
+    server.vm.synced_folder "../test/filtered", "/host/filtered",
+      owner: "vagrant", group: "vagrant",
+      mount_options: ["dmode=775", "fmode=664"]
+    server.vm.synced_folder "../test/bad_data", "/host/bad",
+      owner: "vagrant", group: "vagrant",
+      mount_options: ["dmode=775", "fmode=664"]
+
+    server.vm.provision "shell", path: "provision/prerequisits.sh"
+  end
+end

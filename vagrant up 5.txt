@@ -1,0 +1,127 @@
+xmlfilter-server: No containers need to be restarted.
+    xmlfilter-server:
+    xmlfilter-server: No user sessions are running outdated binaries.
+    xmlfilter-server:
+    xmlfilter-server: No VM guests are running outdated hypervisor (qemu) binaries on this host.
+    xmlfilter-server: Requirement already satisfied: pip in /opt/xmlfilter/web_app/venv/lib/python3.10/site-packages (22.0.2)
+    xmlfilter-server: Collecting pip
+    xmlfilter-server:   Downloading pip-26.3-py3-none-any.whl (2.0 MB)
+    xmlfilter-server:      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 4.3 MB/s eta 0:00:00
+    xmlfilter-server: Installing collected packages: pip
+    xmlfilter-server:   Attempting uninstall: pip
+    xmlfilter-server:     Found existing installation: pip 22.0.2
+    xmlfilter-server:     Uninstalling pip-22.0.2:
+    xmlfilter-server:       Successfully uninstalled pip-22.0.2
+    xmlfilter-server: Successfully installed pip-26.3
+    xmlfilter-server: Collecting Flask==3.0.2 (from -r /opt/xmlfilter/web_app/requirements.txt (line 1))
+    xmlfilter-server:   Downloading flask-3.0.2-py3-none-any.whl.metadata (3.6 kB)
+    xmlfilter-server: Collecting jsonschema==4.21.1 (from -r /opt/xmlfilter/web_app/requirements.txt (line 2))
+    xmlfilter-server:   Downloading jsonschema-4.21.1-py3-none-any.whl.metadata (7.8 kB)
+    xmlfilter-server: Collecting python-dotenv==1.0.1 (from -r /opt/xmlfilter/web_app/requirements.txt (line 3))
+    xmlfilter-server:   Downloading python_dotenv-1.0.1-py3-none-any.whl.metadata (23 kB)
+    xmlfilter-server: Collecting PyJWT==2.8.0 (from -r /opt/xmlfilter/web_app/requirements.txt (line 4))
+    xmlfilter-server:   Downloading PyJWT-2.8.0-py3-none-any.whl.metadata (4.2 kB)
+    xmlfilter-server: Collecting bcrypt==4.1.2 (from -r /opt/xmlfilter/web_app/requirements.txt (line 5))
+    xmlfilter-server:   Downloading bcrypt-4.1.2-cp39-abi3-manylinux_2_28_x86_64.whl.metadata (9.5 kB)
+    xmlfilter-server: Collecting requests==2.31.0 (from -r /opt/xmlfilter/web_app/requirements.txt (line 6))
+    xmlfilter-server:   Downloading requests-2.31.0-py3-none-any.whl.metadata (4.6 kB)
+    xmlfilter-server: Collecting jsonpatch==1.33 (from -r /opt/xmlfilter/web_app/requirements.txt (line 7))
+    xmlfilter-server:   Downloading jsonpatch-1.33-py2.py3-none-any.whl.metadata (3.0 kB)
+    xmlfilter-server: Collecting pika==1.3.2 (from -r /opt/xmlfilter/web_app/requirements.txt (line 8))
+    xmlfilter-server:   Downloading pika-1.3.2-py3-none-any.whl.metadata (13 kB)
+    xmlfilter-server: Collecting flasgger==0.9.7.1 (from -r /opt/xmlfilter/web_app/requirements.txt (line 9))
+    xmlfilter-server:   Downloading flasgger-0.9.7.1.tar.gz (4.0 MB)
+    xmlfilter-server:      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.0/4.0 MB 9.1 MB/s  0:00:00
+    xmlfilter-server:   Installing build dependencies: started
+    xmlfilter-server:   Installing build dependencies: finished with status 'done'
+    xmlfilter-server:   Getting requirements to build wheel: started
+    xmlfilter-server:   Getting requirements to build wheel: finished with status 'done'
+    xmlfilter-server:   Preparing metadata (pyproject.toml): started
+    xmlfilter-server:   Preparing metadata (pyproject.toml): finished with status 'done'
+    xmlfilter-server: Collecting PyYAML>=6.0.1 (from -r /opt/xmlfilter/web_app/requirements.txt (line 10))
+    xmlfilter-server:   Downloading pyyaml-6.0.3-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.4 kB)
+    xmlfilter-server: Collecting Werkzeug>=3.0.0 (from Flask==3.0.2->-r /opt/xmlfilter/web_app/requirements.txt (line 1))
+    xmlfilter-server:   Downloading werkzeug-3.1.9-py3-none-any.whl.metadata (4.1 kB)
+    xmlfilter-server: Collecting Jinja2>=3.1.2 (from Flask==3.0.2->-r /opt/xmlfilter/web_app/requirements.txt (line 1))
+    xmlfilter-server:   Downloading jinja2-3.1.6-py3-none-any.whl.metadata (2.9 kB)
+    xmlfilter-server: Collecting itsdangerous>=2.1.2 (from Flask==3.0.2->-r /opt/xmlfilter/web_app/requirements.txt (line 1))
+    xmlfilter-server:   Downloading itsdangerous-2.2.0-py3-none-any.whl.metadata (1.9 kB)
+    xmlfilter-server: Collecting click>=8.1.3 (from Flask==3.0.2->-r /opt/xmlfilter/web_app/requirements.txt (line 1))
+    xmlfilter-server:   Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+    xmlfilter-server: Collecting blinker>=1.6.2 (from Flask==3.0.2->-r /opt/xmlfilter/web_app/requirements.txt (line 1))
+    xmlfilter-server:   Downloading blinker-1.9.0-py3-none-any.whl.metadata (1.6 kB)
+    xmlfilter-server: Collecting attrs>=22.2.0 (from jsonschema==4.21.1->-r /opt/xmlfilter/web_app/requirements.txt (line 2))
+    xmlfilter-server:   Downloading attrs-26.1.0-py3-none-any.whl.metadata (8.8 kB)
+    xmlfilter-server: Collecting jsonschema-specifications>=2023.03.6 (from jsonschema==4.21.1->-r /opt/xmlfilter/web_app/requirements.txt (line 2))
+    xmlfilter-server:   Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl.metadata (2.9 kB)
+    xmlfilter-server: Collecting referencing>=0.28.4 (from jsonschema==4.21.1->-r /opt/xmlfilter/web_app/requirements.txt (line 2))
+    xmlfilter-server:   Downloading referencing-0.37.0-py3-none-any.whl.metadata (2.8 kB)
+    xmlfilter-server: Collecting rpds-py>=0.7.1 (from jsonschema==4.21.1->-r /opt/xmlfilter/web_app/requirements.txt (line 2))
+    xmlfilter-server:   Downloading rpds_py-0.30.0-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (4.1 kB)
+    xmlfilter-server: Collecting charset-normalizer<4,>=2 (from requests==2.31.0->-r /opt/xmlfilter/web_app/requirements.txt (line 6))
+    xmlfilter-server:   Downloading charset_normalizer-3.5.2-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (46 kB)
+    xmlfilter-server: Collecting idna<4,>=2.5 (from requests==2.31.0->-r /opt/xmlfilter/web_app/requirements.txt (line 6))
+    xmlfilter-server:   Downloading idna-3.20-py3-none-any.whl.metadata (7.2 kB)
+    xmlfilter-server: Collecting urllib3<3,>=1.21.1 (from requests==2.31.0->-r /opt/xmlfilter/web_app/requirements.txt (line 6))
+    xmlfilter-server:   Downloading urllib3-2.8.0-py3-none-any.whl.metadata (7.4 kB)
+    xmlfilter-server: Collecting certifi>=2017.4.17 (from requests==2.31.0->-r /opt/xmlfilter/web_app/requirements.txt (line 6))
+    xmlfilter-server:   Downloading certifi-2026.10.23-py3-none-any.whl.metadata (2.5 kB)
+    xmlfilter-server: Collecting jsonpointer>=1.9 (from jsonpatch==1.33->-r /opt/xmlfilter/web_app/requirements.txt (line 7))
+    xmlfilter-server:   Downloading jsonpointer-3.12-py3-none-any.whl.metadata (2.7 kB)
+    xmlfilter-server: Collecting mistune (from flasgger==0.9.7.1->-r /opt/xmlfilter/web_app/requirements.txt (line 9))
+    xmlfilter-server:   Downloading mistune-3.4.0-py3-none-any.whl.metadata (2.1 kB)
+    xmlfilter-server: Collecting six>=1.10.0 (from flasgger==0.9.7.1->-r /opt/xmlfilter/web_app/requirements.txt (line 9))
+    xmlfilter-server:   Downloading six-1.17.0-py2.py3-none-any.whl.metadata (1.7 kB)
+    xmlfilter-server: Collecting packaging (from flasgger==0.9.7.1->-r /opt/xmlfilter/web_app/requirements.txt (line 9))
+    xmlfilter-server:   Downloading packaging-26.3-py3-none-any.whl.metadata (3.5 kB)
+    xmlfilter-server: Collecting MarkupSafe>=2.0 (from Jinja2>=3.1.2->Flask==3.0.2->-r /opt/xmlfilter/web_app/requirements.txt (line 1))
+    xmlfilter-server:   Downloading markupsafe-3.0.4-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.7 kB)
+    xmlfilter-server: Collecting typing-extensions>=4.4.0 (from referencing>=0.28.4->jsonschema==4.21.1->-r /opt/xmlfilter/web_app/requirements.txt (line 2))
+    xmlfilter-server:   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+    xmlfilter-server: Downloading flask-3.0.2-py3-none-any.whl (101 kB)
+    xmlfilter-server: Downloading jsonschema-4.21.1-py3-none-any.whl (85 kB)
+    xmlfilter-server: Downloading python_dotenv-1.0.1-py3-none-any.whl (19 kB)
+    xmlfilter-server: Downloading PyJWT-2.8.0-py3-none-any.whl (22 kB)
+    xmlfilter-server: Downloading bcrypt-4.1.2-cp39-abi3-manylinux_2_28_x86_64.whl (698 kB)
+    xmlfilter-server:    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 698.9/698.9 kB 8.5 MB/s  0:00:00
+    xmlfilter-server: Downloading requests-2.31.0-py3-none-any.whl (62 kB)
+    xmlfilter-server: Downloading jsonpatch-1.33-py2.py3-none-any.whl (12 kB)
+    xmlfilter-server: Downloading pika-1.3.2-py3-none-any.whl (155 kB)
+    xmlfilter-server: Downloading charset_normalizer-3.5.2-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (271 kB)
+    xmlfilter-server: Downloading idna-3.20-py3-none-any.whl (69 kB)
+    xmlfilter-server: Downloading urllib3-2.8.0-py3-none-any.whl (135 kB)
+    xmlfilter-server: Downloading pyyaml-6.0.3-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (770 kB)
+    xmlfilter-server:    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 770.3/770.3 kB 10.2 MB/s  0:00:00
+    xmlfilter-server: Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
+    xmlfilter-server: Downloading blinker-1.9.0-py3-none-any.whl (8.5 kB)
+    xmlfilter-server: Downloading certifi-2026.10.23-py3-none-any.whl (135 kB)
+    xmlfilter-server: Downloading click-8.5.1-py3-none-any.whl (126 kB)
+    xmlfilter-server: Downloading itsdangerous-2.2.0-py3-none-any.whl (16 kB)
+    xmlfilter-server: Downloading jinja2-3.1.6-py3-none-any.whl (134 kB)
+    xmlfilter-server: Downloading jsonpointer-3.12-py3-none-any.whl (10 kB)
+    xmlfilter-server: Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl (18 kB)
+    xmlfilter-server: Downloading markupsafe-3.0.4-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (20 kB)
+    xmlfilter-server: Downloading referencing-0.37.0-py3-none-any.whl (26 kB)
+    xmlfilter-server: Downloading rpds_py-0.30.0-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (390 kB)
+    xmlfilter-server: Downloading six-1.17.0-py2.py3-none-any.whl (11 kB)
+    xmlfilter-server: Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+    xmlfilter-server: Downloading werkzeug-3.1.9-py3-none-any.whl (228 kB)
+    xmlfilter-server: Downloading mistune-3.4.0-py3-none-any.whl (70 kB)
+    xmlfilter-server: Downloading packaging-26.3-py3-none-any.whl (129 kB)
+    xmlfilter-server: Building wheels for collected packages: flasgger
+    xmlfilter-server:   Building wheel for flasgger (pyproject.toml): started
+    xmlfilter-server:   Building wheel for flasgger (pyproject.toml): finished with status 'done'
+    xmlfilter-server:   Created wheel for flasgger: filename=flasgger-0.9.7.1-py2.py3-none-any.whl size=3865269 sha256=ab2888bea6938da66919b21d2f2f3a8c368d112d189580c54cf43e03ad3fdfb4
+    xmlfilter-server:   Stored in directory: /root/.cache/pip/wheels/92/c0/ec/a7935834b3205c0c0acbd4ba52b9c8215835984fe168374262
+    xmlfilter-server: Successfully built flasgger
+    xmlfilter-server: Installing collected packages: urllib3, typing-extensions, six, rpds-py, PyYAML, python-dotenv, PyJWT, pika, packaging, MarkupSafe, jsonpointer, itsdangerous, idna, click, charset-normalizer, certifi, blinker, bcrypt, attrs, Werkzeug, requests, referencing, mistune, jsonpatch, Jinja2, jsonschema-specifications, Flask, jsonschema, flasgger
+    xmlfilter-server:
+    xmlfilter-server: Successfully installed Flask-3.0.2 Jinja2-3.1.6 MarkupSafe-3.0.4 PyJWT-2.8.0 PyYAML-6.0.3 Werkzeug-3.1.9 attrs-26.1.0 bcrypt-4.1.2 blinker-1.9.0 certifi-2026.10.23 charset-normalizer-3.5.2 click-8.5.1 flasgger-0.9.7.1 idna-3.20 itsdangerous-2.2.0 jsonpatch-1.33 jsonpointer-3.12 jsonschema-4.21.1 jsonschema-specifications-2025.9.1 mistune-3.4.0 packaging-26.3 pika-1.3.2 python-dotenv-1.0.1 referencing-0.37.0 requests-2.31.0 rpds-py-0.30.0 six-1.17.0 typing-extensions-4.16.0 urllib3-2.8.0
+    xmlfilter-server: Traceback (most recent call last):
+    xmlfilter-server:   File "/opt/xmlfilter/web_app/scripts/create_admin.py", line 6, in <module>
+    xmlfilter-server:     from datasource.database import Database
+    xmlfilter-server: ModuleNotFoundError: No module named 'datasource'
+    xmlfilter-server: Created symlink /etc/systemd/system/multi-user.target.wants/xmlfilter-sync-incoming.service → /etc/systemd/system/xmlfilter-sync-incoming.service.
+    xmlfilter-server: Created symlink /etc/systemd/system/multi-user.target.wants/xmlfilter-config-app.service → /etc/systemd/system/xmlfilter-config-app.service.
+    xmlfilter-server: Created symlink /etc/systemd/system/multi-user.target.wants/xmlfilter.service → /etc/systemd/system/xmlfilter.service.
+    xmlfilter-server: Provisioning completed successfully.

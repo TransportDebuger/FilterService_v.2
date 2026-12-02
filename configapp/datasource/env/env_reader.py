@@ -20,10 +20,13 @@ class EnvReader:
         
         # 2. Переопределение путей к БД из db_config.json (Единый источник истины)
         if self._db_config_file.exists():
-            with open(self._db_config_file, 'r', encoding='utf-8') as f:
-                db_config = json.load(f)
-                if 'sqlite_db_path' in db_config:
-                    os.environ['DATABASE_PATH'] = db_config['sqlite_db_path']
+            try:
+                with open(self._db_config_file, 'r', encoding='utf-8') as f:
+                    db_config = json.load(f)
+                    if 'sqlite_db_path' in db_config:
+                        os.environ['DATABASE_PATH'] = db_config['sqlite_db_path']
+            except (json.JSONDecodeError, IOError):
+                pass  # Fallback на значения из .env
 
     def get(self, key: str, default: str = None) -> str:
         return os.getenv(key, default)

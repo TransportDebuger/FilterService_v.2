@@ -1,166 +1,299 @@
-import { api } from './api.js';
-import { state } from './state.js';
-import { generatePatch } from './patch-generator.js';
-import { SchemaRenderer } from './schema-renderer.js';
-import { ProfilesManager } from './export-profiles.js';
-import { ManifestManager } from './export-manifest.js';
-import { ComparisonManager } from './comparison-manager.js';
+/**
+ * @file ui.js
+ * @description Управление пользовательским интерфейсом.
+ * @version 2.1.0
+ */
 
-export class UIController {
-    constructor() {
-        this.renderer = new SchemaRenderer('config-editor-container');
-        this.profilesManager = new ProfilesManager();
-        this.manifestManager = new ManifestManager();
-        this.comparisonManager = new ComparisonManager(); // Новый модуль
+// Глобальный экземпляр редактора конфигурации
+let configEditor = null;
+let statusPollingInterval = null; // <-- ДОБАВЛЕНО: Хранение ID интервала
+
+/**
+ * Инициализирует вкладки и обработчики событий.
+ */
+async function initUI() {
+    initTabs();
+    await initConfigEditor();
+    initServiceStatusPolling();
+}
+
+/**
+ * Инициализирует переключение вкладок.
+ */
+function initTabs() {
+    const tabs = document.querySelectorAll('.tab-btn');
+    const contents = document.querySelectorAll('.tab-content');
+    
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            // Сброс активных классов
+            tabs.forEach(t => t.classList.remove('active'));
+            contents.forEach(c => c.classList.remove('active'));
+            
+            // Активация выбранной вкладки
+            tab.classList.add('active');
+            const targetId = tab.getAttribute('data-tab');
+            document.getElementById(targetId).classList.add('active');
+            
+            // Ленивая загрузка данных при переключении вкладок
+            // ИСПРАВЛЕНО: строки теперь совпадают с data-tab в index.html
+            if (targetId === 'comparison') {
+                this.comparisonManager.loadLists();
+            } else if (targetId === 'export-profiles') {
+                this.profilesManager.loadProfiles();
+            } else if (targetId === 'export-manifest') {
+                this.manifestManager.loadManifest();
+            }
+        });
+    });
+}
+
+/**
+ * Инициализирует JSONEditor для вкладки конфигурации.
+ */
+async function initConfigEditor() {
+    try {
+        // Загружаем схему
+        const schemaResponse = await authenticatedFetch('/api/v1/config/schema');
+        if (!schemaResponse.ok) {
+            throw new Error('Failed to load schema');
+        }
+        const schema = await schemaResponse.json();
         
-        // Экспорт в window для onclick handlers в HTML
-        window.profilesManager = this.profilesManager;
-        window.manifestManager = this.manifestManager;
-        window.comparisonManager = this.comparisonManager; // Экспорт для onclick
-
-        this._bindEvents();
-        this._startStatusPolling();
-        this._initTabs();
+        // Загружаем текущую конфигурацию
+        const configResponse = await authenticatedFetch('/api/v1/config');
+        if (!configResponse.ok) {
+            throw new Error('Failed to load configuration');
+        }
+        const config = await configResponse.json();
         
-        state.subscribe(() => this._updateConfigView());
-    }
-
-    _initTabs() {
-        const tabs = document.querySelectorAll('.tab-btn');
-        const contents = document.querySelectorAll('.tab-content');
-
-        tabs.forEach(tab => {
-            tab.addEventListener('click', () => {
-                tabs.forEach(t => t.classList.remove('active'));
-                contents.forEach(c => c.classList.remove('active'));
-                
-                tab.classList.add('active');
-                const targetId = tab.getAttribute('data-tab');
-                document.getElementById(targetId).classList.add('active');
-
-                // Ленивая загрузка данных при переключении вкладок
-                if (targetId === 'profiles-tab') this.profilesManager.loadProfiles();
-                if (targetId === 'manifest-tab') this.manifestManager.loadManifest();
-            });
-        });
-    }
-
-    _bindEvents() {
-        document.getElementById('login-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            await this._handleLogin();
-        });
-
-        document.getElementById('btn-logout').addEventListener('click', () => {
-            api.clearTokens();
-            location.reload();
-        });
-
-        document.getElementById('btn-cancel').addEventListener('click', () => state.resetToInitial());
-        document.getElementById('btn-save').addEventListener('click', async () => await this._handleSave());
-        document.getElementById('btn-restart-service').addEventListener('click', async () => await this._handleRestart());
-    }
-
-    async _handleLogin() {
-        const username = document.getElementById('username').value;
-        const password = document.getElementById('password').value;
-        const errorEl = document.getElementById('auth-error');
-
-        try {
-            const res = await api.request('/auth/login', {
-                method: 'POST',
-                body: JSON.stringify({ username, password })
-            });
-            if (res.ok) {
-                const data = await res.json();
-                api.setTokens(data.access_token, data.refresh_token);
-                document.getElementById('auth-screen').classList.add('hidden');
-                document.getElementById('app-screen').classList.remove('hidden');
-                await this._loadConfig();
-            } else {
-                errorEl.textContent = 'Invalid credentials';
-            }
-        } catch (err) {
-            errorEl.textContent = 'Connection error';
-        }
-    }
-
-    async _loadConfig() {
-        try {
-            const res = await api.request('/config');
-            if (res.ok) {
-                const config = await res.json();
-                const etag = res.headers.get('ETag');
-                state.setConfig(config, etag);
-            }
-        } catch (err) {
-            console.error('Failed to load config', err);
-        }
-    }
-
-    async _handleSave() {
-        const patch = generatePatch(state.initialConfig, state.currentConfig);
-        if (patch.length === 0) {
-            alert('No changes to save.');
-            return;
-        }
-
-        try {
-            const res = await api.request('/config', {
-                method: 'PATCH',
-                headers: { 'If-Match': state.currentEtag },
-                body: JSON.stringify(patch)
-            });
-
-            if (res.ok) {
-                const newConfig = await res.json();
-                const newEtag = res.headers.get('ETag');
-                state.setConfig(newConfig, newEtag);
-                alert('Configuration saved and service reloaded.');
-            } else if (res.status === 409) {
-                alert('Conflict: Configuration was modified. Please reload.');
-                await this._loadConfig();
-            } else {
-                const err = await res.json();
-                alert(`Error: ${err.error}`);
-            }
-        } catch (err) {
-            alert('Network error while saving.');
-        }
-    }
-
-    async _handleRestart() {
-        if (!confirm('Are you sure you want to restart the service?')) return;
-        try {
-            await api.request('/service/restart', { method: 'POST' });
-            alert('Restart initiated.');
-        } catch (err) {
-            alert('Failed to restart service.');
-        }
-    }
-
-    _startStatusPolling() {
-        const poll = async () => {
-            if (!api.accessToken) return;
+        // Инициализируем редактор
+        configEditor = new ConfigEditor('jsoneditor-container', schema);
+        configEditor.loadData(config);
+        
+        // Привязываем обработчики кнопок
+        document.getElementById('mode-tree').addEventListener('click', () => configEditor.switchMode('tree'));
+        document.getElementById('mode-code').addEventListener('click', () => configEditor.switchMode('code'));
+        document.getElementById('mode-form').addEventListener('click', () => configEditor.switchMode('form'));
+        
+        document.getElementById('btn-format').addEventListener('click', () => {
             try {
-                const res = await api.request('/service/status');
-                if (res.ok) state.setServiceStatus(await res.json());
-            } catch (e) { /* ignore */ }
-        };
-        poll();
-        setInterval(poll, 5000);
-    }
-
-    _updateConfigView() {
-        if (state.currentConfig) {
-            this.renderer.render(state.currentConfig);
-        }
-
-        const statusEl = document.getElementById('service-status');
-        const textEl = document.getElementById('status-text');
-        const status = state.serviceStatus;
+                configEditor.format();
+                showToast('JSON отформатирован', 'success');
+            } catch (e) {
+                showToast(e.message, 'error');
+            }
+        });
         
-        statusEl.className = `status-indicator ${status.is_active ? 'active' : 'inactive'}`;
-        textEl.textContent = `${status.status_text} (PID: ${status.pid || 'N/A'})`;
+        document.getElementById('btn-compact').addEventListener('click', () => {
+            try {
+                configEditor.compact();
+                showToast('JSON сжат', 'success');
+            } catch (e) {
+                showToast(e.message, 'error');
+            }
+        });
+        
+        document.getElementById('btn-reload').addEventListener('click', async () => {
+            if (configEditor.hasUnsavedChanges()) {
+                if (!confirm('Есть несохраненные изменения. Перезагрузить из сервера?')) {
+                    return;
+                }
+            }
+            await reloadConfig();
+        });
+        
+        document.getElementById('btn-save-config').addEventListener('click', saveConfig);
+        
+    } catch (e) {
+        console.error('Failed to initialize config editor:', e);
+        showToast(`Ошибка инициализации редактора: ${e.message}`, 'error');
     }
+}
+
+/**
+ * Перезагружает конфигурацию из сервера.
+ */
+async function reloadConfig() {
+    try {
+        const response = await authenticatedFetch('/api/v1/config');
+        if (!response.ok) {
+            throw new Error('Failed to load configuration');
+        }
+        const config = await response.json();
+        configEditor.loadData(config);
+        showToast('Конфигурация перезагружена', 'success');
+    } catch (e) {
+        showToast(`Ошибка перезагрузки: ${e.message}`, 'error');
+    }
+}
+
+/**
+ * Сохраняет конфигурацию на сервер.
+ */
+async function saveConfig() {
+    try {
+        // Получаем текущий ETag
+        const getResponse = await authenticatedFetch('/api/v1/config');
+        if (!getResponse.ok) {
+            throw new Error('Failed to get current ETag');
+        }
+        const etag = getResponse.headers.get('ETag');
+        
+        // Получаем данные из редактора
+        const config = configEditor.getData();
+        
+        // Отправляем PUT-запрос
+        const saveBtn = document.getElementById('btn-save-config');
+        saveBtn.disabled = true;
+        saveBtn.textContent = '⏳ Сохранение...';
+        
+        const putResponse = await authenticatedFetch('/api/v1/config', {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'If-Match': etag
+            },
+            body: JSON.stringify(config)
+        });
+        
+        if (putResponse.ok) {
+            configEditor.markAsSaved();
+            showToast('Конфигурация сохранена. Сервис перезапускается...', 'success');
+            
+            // Отправляем сигнал перезапуска
+            const restartResponse = await authenticatedFetch('/api/v1/service/restart', {
+                method: 'POST'
+            });
+            
+            if (restartResponse.ok) {
+                showToast('Сервис успешно перезапущен', 'success');
+            } else {
+                showToast('Конфигурация сохранена, но перезапуск сервиса не удался', 'warning');
+            }
+        } else {
+            const error = await putResponse.json();
+            if (putResponse.status === 412) {
+                showToast('Конфигурация была изменена другим пользователем. Перезагрузите и повторите.', 'error');
+            } else {
+                showToast(`Ошибка сохранения: ${error.error}`, 'error');
+            }
+        }
+    } catch (e) {
+        showToast(`Ошибка сохранения: ${e.message}`, 'error');
+    } finally {
+        const saveBtn = document.getElementById('btn-save-config');
+        saveBtn.disabled = false;
+        saveBtn.textContent = '💾 Сохранить и перезапустить сервис';
+    }
+}
+
+/**
+ * Загружает данные для вкладки.
+ */
+async function loadTabData(tabName) {
+    try {
+        switch (tabName) {
+            case 'comparison':
+                if (window.loadComparisonData) {
+                    await window.loadComparisonData();
+                }
+                break;
+            case 'export-profiles':
+                if (window.loadExportProfiles) {
+                    await window.loadExportProfiles();
+                }
+                break;
+            case 'export-manifest':
+                if (window.loadExportManifest) {
+                    await window.loadExportManifest();
+                }
+                break;
+        }
+    } catch (e) {
+        console.error(`Failed to load data for tab ${tabName}:`, e);
+    }
+}
+
+/**
+ * Инициализирует периодический опрос статуса сервиса.
+ */
+function initServiceStatusPolling() {
+    updateServiceStatus();
+    // Сохраняем ID интервала для возможности остановки
+    statusPollingInterval = setInterval(updateServiceStatus, 5000);
+}
+
+/**
+ * Останавливает периодический опрос статуса сервиса.
+ */
+function stopServiceStatusPolling() {
+    if (statusPollingInterval) {
+        clearInterval(statusPollingInterval);
+        statusPollingInterval = null;
+    }
+}
+
+/**
+ * Обновляет индикатор статуса сервиса.
+ */
+async function updateServiceStatus() {
+    // ИСПРАВЛЕНО: Проверяем наличие токена перед запросом
+    if (!window.authManager || !window.authManager.isAuthenticated()) {
+        stopServiceStatusPolling();
+        return;
+    }
+    
+    try {
+        const response = await authenticatedFetch('/api/v1/service/status');
+        if (!response.ok) {
+            // Если получили 401, останавливаем опрос
+            if (response.status === 401) {
+                stopServiceStatusPolling();
+            }
+            throw new Error('Failed to get service status');
+        }
+        const status = await response.json();
+        
+        const statusIndicator = document.getElementById('service-status');
+        const statusDot = statusIndicator.querySelector('.status-dot');
+        const statusText = statusIndicator.querySelector('.status-text');
+        
+        if (status.is_active) {
+            statusDot.classList.add('active');
+            statusDot.classList.remove('inactive');
+            statusText.textContent = `Сервис активен (PID: ${status.pid || 'N/A'})`;
+        } else {
+            statusDot.classList.add('inactive');
+            statusDot.classList.remove('active');
+            statusText.textContent = 'Сервис неактивен';
+        }
+    } catch (e) {
+        console.error('Failed to update service status:', e);
+    }
+}
+
+// Экспорт функций в глобальную область
+window.initUI = initUI;
+window.showToast = showToast;
+window.stopServiceStatusPolling = stopServiceStatusPolling; 
+
+/**
+ * Отображает toast-уведомление.
+ */
+function showToast(message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.textContent = message;
+    
+    container.appendChild(toast);
+    
+    // Автоматическое удаление через 5 секунд
+    setTimeout(() => {
+        toast.classList.add('fade-out');
+        setTimeout(() => toast.remove(), 300);
+    }, 5000);
 }

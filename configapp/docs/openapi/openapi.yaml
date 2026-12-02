@@ -1,0 +1,53 @@
+openapi: 3.0.3
+info:
+  title: XmlFilter Control Plane API
+  description: >
+    REST API для управления конфигурацией C++-сервиса, списками сравнения 
+    и маршрутизацией исключенных файлов.
+  version: 1.0.0
+  contact:
+    name: Architecture Team
+
+servers:
+  - url: /api/v1
+    description: Текущая версия API
+
+paths:
+  # Auth
+  /auth/login:
+    $ref: './auth.yaml#/paths/login'
+  /auth/refresh:
+    $ref: './auth.yaml#/paths/refresh'
+    
+  # Config
+  /config:
+    $ref: './config.yaml#/paths/config'
+    
+  # Service
+  /service/status:
+    $ref: './service.yaml#/paths/status'
+  /service/restart:
+    $ref: './service.yaml#/paths/restart'
+    
+  # Export
+  /export/profiles:
+    $ref: './export.yaml#/paths/profiles'
+  /export/manifest:
+    $ref: './export.yaml#/paths/manifest'
+  /export/download/{token}:
+    $ref: './export.yaml#/paths/download'
+  /export/ack:
+    $ref: './export.yaml#/paths/ack'
+    
+  # Comparison
+  /comparison/lists:
+    $ref: './comparison.yaml#/paths/lists'
+  /comparison/records/{list_id}:
+    $ref: './comparison.yaml#/paths/records'
+  /comparison/version/{list_id}:
+    $ref: './comparison.yaml#/paths/version'
+  /comparison/batch:
+    $ref: './comparison.yaml#/paths/batch'
+
+components:
+  $ref: './components.yaml'

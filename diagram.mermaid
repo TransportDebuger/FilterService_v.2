@@ -1,0 +1,281 @@
+classDiagram
+    direction TB
+
+    %% ==========================================
+    %% CORE (Ядро и Базовые Сущности)
+    %% ==========================================
+    class ILogger {
+        <<interface>>
+        +Log(LogLevel, string_view, source_location) noexcept
+        +Trace(string_view, source_location)
+        +Debug(string_view, source_location)
+        +Info(string_view, source_location)
+        +Warning(string_view, source_location)
+        +Error(string_view, source_location)
+        +Critical(string_view, source_location)
+        +Flush()
+    }
+
+    class Logger {
+        -string name_
+        -vector~ILogSink~ sinks_
+        -vector~ILogFilter~ global_filters_
+        -shared_mutex mutex_
+        +Logger(string)
+        +AddSink(shared_ptr~ILogSink~)
+        +AddGlobalFilter(shared_ptr~ILogFilter~)
+    }
+
+    class LogRecord {
+        +time_point timestamp
+        +LogLevel level
+        +string message
+        +source_location location
+    }
+
+    %% ==========================================
+    %% CONTRACTS (Контракты / Интерфейсы)
+    %% ==========================================
+    class ILogFilter {
+        <<interface>>
+        +ShouldPass(LogRecord) bool
+    }
+
+    class ILogFormatter {
+        <<interface>>
+        +Format(LogRecord) string
+    }
+
+    class ILogSink {
+        <<interface>>
+        +Write(LogRecord, string_view)
+        +Flush()
+        +GetFormatter() shared_ptr~ILogFormatter~
+        +GetFilter() shared_ptr~ILogFilter~
+    }
+
+    class IRotationPolicy {
+        <<interface>>
+        +ShouldRotate(uint64_t, time_point) bool
+        +GenerateRotatedFileName(string, time_point) string
+        +OnRotationCompleted(string, string)
+        +RequiresArchiving() bool
+    }
+
+    %% ==========================================
+    %% FILTERS (Фильтрация)
+    %% ==========================================
+    class LevelFilter {
+        -LogLevel min_level_
+        +LevelFilter(LogLevel)
+    }
+
+    class SourceFilter {
+        -string pattern_
+        -SourceMatchTarget target_
+        -SourceMatchMode mode_
+        -bool invert_
+        +SourceFilter(string, SourceMatchTarget, SourceMatchMode, bool)
+        -Match(string_view) bool
+    }
+
+    class CompositeFilter {
+        -vector~ILogFilter~ filters_
+        -LogicOperator op_
+        +CompositeFilter(vector~ILogFilter~, LogicOperator)
+    }
+
+    %% ==========================================
+    %% FORMATTERS (Форматирование)
+    %% ==========================================
+    class TextFormatter {
+        -string pattern_
+        -string time_format_
+        +TextFormatter(string, string)
+        -FormatTime(time_point) string
+        -LevelToString(LogLevel) string_view
+    }
+
+    class JsonFormatter {
+        -AppendEscapedString(string&, string_view)
+        -AppendTimeIso8601(string&, time_point)
+        -LevelToString(LogLevel) string_view
+    }
+
+    class XmlFormatter {
+        -AppendEscapedString(string&, string_view)
+        -AppendTimeIso8601(string&, time_point)
+        -LevelToString(LogLevel) string_view
+    }
+
+    %% ==========================================
+    %% SINKS (Приемники / Ввод-Вывод)
+    %% ==========================================
+    class ConsoleSink {
+        -shared_ptr~ILogFormatter~ formatter_
+        -shared_ptr~ILogFilter~ filter_
+        -bool use_colors_
+        -mutex mutex_
+        +ConsoleSink(shared_ptr~ILogFormatter~, shared_ptr~ILogFilter~, bool)
+    }
+
+    class FileSink {
+        -string file_path_
+        -shared_ptr~ILogFormatter~ formatter_
+        -shared_ptr~ILogFilter~ filter_
+        -shared_ptr~IRotationPolicy~ rotation_policy_
+        -ErrorCallback error_callback_
+        -ofstream file_stream_
+        -uint64_t current_size_
+        -mutex mutex_
+        +FileSink(string, shared_ptr~ILogFormatter~, shared_ptr~ILogFilter~, shared_ptr~IRotationPolicy~, ErrorCallback)
+        -OpenFile()
+        -RotateIfNeeded(time_point)
+    }
+
+    class AsyncFileSink {
+        -string file_path_
+        -shared_ptr~ILogFormatter~ formatter_
+        -shared_ptr~ILogFilter~ filter_
+        -shared_ptr~IRotationPolicy~ rotation_policy_
+        -size_t max_batch_size_
+        -milliseconds flush_interval_
+        -size_t max_queue_size_
+        -OverflowPolicy overflow_policy_
+        -ErrorCallback error_callback_
+        -ofstream file_stream_
+        -uint64_t current_size_
+        -queue~string~ queue_
+        -mutex queue_mutex_
+        -condition_variable queue_cv_
+        -atomic~bool~ flush_requested_
+        -mutex flush_mutex_
+        -condition_variable flush_cv_
+        -atomic~uint64_t~ dropped_records_
+        -jthread worker_thread_
+        +AsyncFileSink(...)
+        +GetDroppedRecordsCount() uint64_t
+        -WorkerLoop(stop_token)
+        -OpenFile()
+        -RotateIfNeeded(time_point)
+    }
+
+    %% ==========================================
+    %% ROTATION POLICIES (Стратегии Ротации)
+    %% ==========================================
+    class SizeRotationPolicy {
+        -uint64_t max_size_bytes_
+        -size_t max_archives_
+        +SizeRotationPolicy(uint64_t, size_t)
+    }
+
+    class TimeRotationPolicy {
+        -seconds interval_
+        -string time_format_
+        -time_point next_rotation_time_
+        -mutex mutex_
+        +TimeRotationPolicy(seconds, string)
+    }
+
+    class CircularRotationPolicy {
+        -uint64_t max_size_bytes_
+        -size_t max_archives_
+        -atomic~size_t~ next_index_
+        +CircularRotationPolicy(uint64_t, size_t)
+    }
+
+    %% ==========================================
+    %% ENUMS & TYPEDEFS (Перечисления и Типы)
+    %% ==========================================
+    class LogLevel {
+        <<enumeration>>
+        kTrace
+        kDebug
+        kInfo
+        kWarning
+        kError
+        kCritical
+    }
+
+    class LogicOperator {
+        <<enumeration>>
+        kAnd
+        kOr
+    }
+
+    class SourceMatchMode {
+        <<enumeration>>
+        kExact
+        kContains
+        kStartsWith
+    }
+
+    class SourceMatchTarget {
+        <<enumeration>>
+        kFileName
+        kFunctionName
+    }
+
+    class OverflowPolicy {
+        <<enumeration>>
+        kBlock
+        kDrop
+        kFailFast
+    }
+
+    class ErrorCallback {
+        <<typedef>>
+        +std_function_callback
+    }
+
+    %% ==========================================
+    %% RELATIONSHIPS (Связи и Зависимости)
+    %% ==========================================
+    
+    %% Core
+    Logger ..|> ILogger
+    Logger o-- ILogSink : sinks_
+    Logger o-- ILogFilter : global_filters_
+    Logger --> LogRecord : creates
+
+    %% Filters
+    LevelFilter ..|> ILogFilter
+    SourceFilter ..|> ILogFilter
+    CompositeFilter ..|> ILogFilter
+    CompositeFilter o-- ILogFilter : filters_
+    CompositeFilter --> LogicOperator : uses
+    SourceFilter --> SourceMatchMode : uses
+    SourceFilter --> SourceMatchTarget : uses
+
+    %% Formatters
+    TextFormatter ..|> ILogFormatter
+    JsonFormatter ..|> ILogFormatter
+    XmlFormatter ..|> ILogFormatter
+
+    %% Sinks
+    ConsoleSink ..|> ILogSink
+    ConsoleSink o-- ILogFormatter : formatter_
+    ConsoleSink o-- ILogFilter : filter_
+
+    FileSink ..|> ILogSink
+    FileSink o-- ILogFormatter : formatter_
+    FileSink o-- ILogFilter : filter_
+    FileSink o-- IRotationPolicy : rotation_policy_
+    FileSink --> ErrorCallback : uses
+
+    AsyncFileSink ..|> ILogSink
+    AsyncFileSink o-- ILogFormatter : formatter_
+    AsyncFileSink o-- ILogFilter : filter_
+    AsyncFileSink o-- IRotationPolicy : rotation_policy_
+    AsyncFileSink --> OverflowPolicy : uses
+    AsyncFileSink --> ErrorCallback : uses
+
+    %% Rotation Policies
+    SizeRotationPolicy ..|> IRotationPolicy
+    TimeRotationPolicy ..|> IRotationPolicy
+    CircularRotationPolicy ..|> IRotationPolicy
+
+    %% Data Flow
+    ILogFilter --> LogRecord : evaluates
+    ILogFormatter --> LogRecord : formats
+    ILogSink --> LogRecord : receives

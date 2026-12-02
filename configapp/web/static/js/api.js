@@ -1,66 +1,40 @@
-class ApiClient {
-    constructor() {
-        this.baseUrl = '/api/v1';
-        this.accessToken = localStorage.getItem('access_token');
+/**
+ * @file api.js
+ * @description Модуль для работы с REST API с автоматической авторизацией.
+ * @version 2.0.0
+ */
+
+/**
+ * Выполняет HTTP-запрос с автоматическим добавлением токена авторизации.
+ * @param {string} url - URL эндпоинта
+ * @param {Object} options - Опции fetch
+ * @returns {Promise<Response>}
+ */
+async function authenticatedFetch(url, options = {}) {
+    // Добавляем заголовок Authorization, если есть токен
+    if (window.authManager && window.authManager.isAuthenticated()) {
+        options.headers = options.headers || {};
+        options.headers['Authorization'] = `Bearer ${window.authManager.getAccessToken()}`;
     }
-
-    setTokens(access, refresh) {
-        this.accessToken = access;
-        localStorage.setItem('access_token', access);
-        localStorage.setItem('refresh_token', refresh);
-    }
-
-    clearTokens() {
-        this.accessToken = null;
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('refresh_token');
-    }
-
-    async request(endpoint, options = {}) {
-        const url = `${this.baseUrl}${endpoint}`;
-        const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
-        
-        if (this.accessToken) {
-            headers['Authorization'] = `Bearer ${this.accessToken}`;
-        }
-
-        try {
-            const response = await fetch(url, { ...options, headers });
-            
-            if (response.status === 401) {
-                // Попытка обновить токен
-                const refreshed = await this._tryRefresh();
-                if (refreshed) {
-                    headers['Authorization'] = `Bearer ${this.accessToken}`;
-                    return fetch(url, { ...options, headers });
-                }
-                throw new Error('Unauthorized');
-            }
-            return response;
-        } catch (error) {
-            console.error('API Error:', error);
-            throw error;
+    
+    let response = await fetch(url, options);
+    
+    // ИСПРАВЛЕНО: Пытаемся обновить токен ТОЛЬКО если он у нас был
+    if (response.status === 401 && window.authManager && window.authManager.isAuthenticated()) {
+        const refreshed = await window.authManager.refreshToken();
+        if (refreshed) {
+            // Повторяем запрос с новым токеном
+            options.headers['Authorization'] = `Bearer ${window.authManager.getAccessToken()}`;
+            response = await fetch(url, options);
+        } else {
+            // Не удалось обновить токен - выходим
+            window.authManager.logout();
+            throw new Error('Сессия истекла. Выполните вход заново.');
         }
     }
-
-    async _tryRefresh() {
-        const refreshToken = localStorage.getItem('refresh_token');
-        if (!refreshToken) return false;
-
-        try {
-            const res = await fetch(`${this.baseUrl}/auth/refresh`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ refresh_token: refreshToken })
-            });
-            if (res.ok) {
-                const data = await res.json();
-                this.setTokens(data.access_token, data.refresh_token);
-                return true;
-            }
-        } catch (e) { /* ignore */ }
-        return false;
-    }
+    
+    return response;
 }
 
-export const api = new ApiClient();
+// Экспорт в глобальную область
+window.authenticatedFetch = authenticatedFetch;

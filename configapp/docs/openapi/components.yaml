@@ -1,0 +1,30 @@
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT-токен (Access или Refresh)
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Детерминированное текстовое описание причины отказа.
+          
+    TokenResponse:
+      type: object
+      required:
+        - access_token
+        - refresh_token
+      properties:
+        access_token:
+          type: string
+          description: Краткосрочный JWT для авторизации запросов.
+        refresh_token:
+          type: string
+          description: Долгосрочный JWT для пролонгации сессии.

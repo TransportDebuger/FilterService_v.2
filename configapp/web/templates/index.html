@@ -3,144 +3,124 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>XmlFilter Management Console</title>
-    <link rel="stylesheet" href="/static/css/style.css">
+    <title>XmlFilter Control Panel</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    <!-- JSONEditor: CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/jsoneditor/9.10.5/jsoneditor.min.css" 
+          rel="stylesheet" 
+          crossorigin="anonymous" 
+          referrerpolicy="no-referrer" />
 </head>
 <body>
-    <!-- Экран авторизации -->
-    <div id="auth-screen" class="screen">
-        <div class="auth-box">
-            <h2>Authentication</h2>
+    <!-- Модальное окно авторизации -->
+    <div id="auth-modal" class="modal">
+        <div class="modal-content">
+            <h2>Авторизация</h2>
             <form id="login-form">
-                <input type="text" id="username" placeholder="Username" required>
-                <input type="password" id="password" placeholder="Password" required>
-                <button type="submit">Login</button>
-                <p id="auth-error" class="error-msg"></p>
+                <div class="form-group">
+                    <label for="username">Логин:</label>
+                    <input type="text" id="username" name="username" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="password">Пароль:</label>
+                    <input type="password" id="password" name="password" required autocomplete="current-password">
+                </div>
+                <div id="login-error" class="error-message" style="display: none;"></div>
+                <button type="submit" class="btn-primary btn-full-width">Войти</button>
             </form>
         </div>
     </div>
 
-    <!-- Основное приложение -->
-    <div id="app-screen" class="screen hidden">
+    <!-- Основной интерфейс (скрыт до авторизации) -->
+    <div id="main-interface" style="display: none;">
         <header>
-            <h1>XmlFilter Management Console</h1>
+            <h1>XmlFilter Control Panel</h1>
             <div class="header-actions">
-                <div id="service-status" class="status-indicator unknown" title="Unknown">
-                    <span class="status-dot"></span> <span id="status-text">Unknown</span>
+                <div id="service-status" class="status-indicator">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Загрузка...</span>
                 </div>
-                <button id="btn-restart-service" class="btn-warning">Restart Service</button>
-                <button id="btn-logout" class="btn-secondary">Logout</button>
+                <button id="btn-logout" class="btn-secondary btn-small">Выйти</button>
             </div>
         </header>
-        
-        <!-- Навигация (Табы) -->
-        <nav class="tabs">
-            <button class="tab-btn active" data-tab="config-tab">Configuration</button>
-            <button class="tab-btn" data-tab="profiles-tab">Exchange Profiles</button>
-            <button class="tab-btn" data-tab="manifest-tab">Exchange Manifest</button>
-            <button class="tab-btn" data-tab="comparison-tab">Comparison Lists</button>
+
+        <nav>
+            <!-- ИСПРАВЛЕНО: data-tab теперь совпадает с обработчиками в ui.js -->
+            <button class="tab-btn active" data-tab="configuration">Конфигурация</button>
+            <button class="tab-btn" data-tab="comparison">Списки сравнения</button>
+            <button class="tab-btn" data-tab="export-profiles">Профили экспорта</button>
+            <button class="tab-btn" data-tab="export-manifest">Манифест</button>
         </nav>
 
         <main>
-            <!-- Вкладка 1: Конфигуратор -->
-            <section id="config-tab" class="tab-content active">
-                <div class="tab-header">
-                    <h2>Service Configuration</h2>
-                    <div>
-                        <button id="btn-cancel" class="btn-secondary">Cancel Changes</button>
-                        <button id="btn-save" class="btn-primary">Save & Reload</button>
-                    </div>
-                </div>
-                <div id="config-editor-container"></div>
-            </section>
-
-            <!-- Вкладка 2: Профили обмена -->
-            <section id="profiles-tab" class="tab-content hidden">
-                <div class="tab-header">
-                    <h2>Transport Profiles</h2>
-                    <button id="btn-add-profile" class="btn-primary">Add Profile</button>
-                </div>
-                <div id="profiles-container"></div>
+            <!-- Вкладка: Конфигурация -->
+            <section id="configuration" class="tab-content active">
+                <h2>Управление конфигурацией сервиса</h2>
                 
-                <!-- Модальное окно / Форма для профиля -->
-                <div id="profile-form-container" class="hidden">
-                    <h3 id="profile-form-title">New Profile</h3>
-                    <form id="profile-form">
-                        <input type="hidden" id="profile-id">
-                        <div class="field-row">
-                            <label>Source Name:</label>
-                            <select id="profile-source" required></select>
-                        </div>
-                        <div class="field-row">
-                            <label>Transport Type:</label>
-                            <select id="profile-transport" required>
-                                <option value="pull">Pull (REST API)</option>
-                                <option value="webhook">Push (Webhook)</option>
-                                <option value="rabbitmq">Push (RabbitMQ)</option>
-                            </select>
-                        </div>
-                        <div id="transport-config-fields"></div>
-                        <div class="field-row">
-                            <label>ACK Action:</label>
-                            <select id="profile-action" required>
-                                <option value="delete">Delete File</option>
-                                <option value="move">Move to Archive</option>
-                            </select>
-                        </div>
-                        <div id="move-config" class="hidden field-row">
-                            <label>Archive Dir:</label>
-                            <input type="text" id="profile-archive-dir" placeholder="/opt/xmlfilter/archive">
-                        </div>
-                        <div class="form-actions">
-                            <button type="button" id="btn-cancel-profile" class="btn-secondary">Cancel</button>
-                            <button type="submit" class="btn-primary">Save Profile</button>
-                        </div>
-                    </form>
+                <div class="config-mode-switcher">
+                    <button id="mode-tree" class="mode-btn active" title="Визуальное редактирование">
+                        🌳 Древовидный режим
+                    </button>
+                    <button id="mode-code" class="mode-btn" title="Редактирование кода">
+                        📝 Режим кода
+                    </button>
+                    <button id="mode-form" class="mode-btn" title="Редактирование формой">
+                        📋 Режим формы
+                    </button>
+                </div>
+                
+                <div id="jsoneditor-container"></div>
+                
+                <div id="validation-errors" class="validation-errors" style="display: none;"></div>
+                
+                <div class="action-bar">
+                    <button id="btn-format" class="btn-secondary">Форматировать</button>
+                    <button id="btn-compact" class="btn-secondary">Сжать</button>
+                    <button id="btn-reload" class="btn-secondary">Перезагрузить из сервера</button>
+                    <button id="btn-save-config" class="btn-primary">💾 Сохранить и перезапустить сервис</button>
                 </div>
             </section>
 
-            <!-- Вкладка 3: Манифест файлов -->
-            <section id="manifest-tab" class="tab-content hidden">
-                <div class="tab-header">
-                    <h2>Excluded Files Manifest</h2>
-                    <button id="btn-refresh-manifest" class="btn-secondary">Refresh</button>
-                </div>
+            <!-- Вкладка: Списки сравнения -->
+            <section id="comparison" class="tab-content">
+                <h2>Управление списками сравнения</h2>
+                <div id="comparison-content"></div>
+            </section>
+
+            <!-- Вкладка: Профили экспорта -->
+            <section id="export-profiles" class="tab-content">
+                <h2>Профили экспорта</h2>
+                <div id="export-profiles-content"></div>
+            </section>
+
+            <!-- Вкладка: Манифест -->
+            <section id="export-manifest" class="tab-content">
+                <h2>Манифест файлов</h2>
                 <div id="manifest-container"></div>
             </section>
-
-            <section id="comparison-tab" class="tab-content hidden">
-    <div class="tab-header">
-        <h2>Comparison Lists Management</h2>
-        <button id="btn-refresh-lists" class="btn-secondary">Refresh</button>
-    </div>
-    
-    <div class="field-row">
-        <label>Select List:</label>
-        <select id="comparison-list-select"></select>
-        <span id="current-version" class="badge badge-pull"></span>
-    </div>
-
-    <div id="comparison-records-container"></div>
-
-    <!-- Форма добавления/редактирования записи -->
-    <div id="record-form-container" class="hidden">
-        <h3 id="record-form-title">New Record</h3>
-        <form id="record-form">
-            <input type="hidden" id="record-id">
-            <div class="field-row">
-                <label>Data (JSON):</label>
-                <textarea id="record-data" rows="6" placeholder='{"lname": "Иванов", "ndoc": "123"}' required></textarea>
-            </div>
-            <div class="form-actions">
-                <button type="button" id="btn-cancel-record" class="btn-secondary">Cancel</button>
-                <button type="submit" class="btn-primary">Save & Apply</button>
-            </div>
-        </form>
-    </div>
-</section>
         </main>
     </div>
 
-    <script type="module" src="/static/js/main.js"></script>
+    <div id="toast-container"></div>
+
+    <!-- JSONEditor: JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsoneditor/9.10.5/jsoneditor.min.js" 
+            crossorigin="anonymous" 
+            referrerpolicy="no-referrer"></script>
+    
+    <!-- Модули приложения -->
+    <script type="module" src="{{ url_for('static', filename='js/state.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/auth.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/ui.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/config-editor.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/comparison-manager.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/comparison-api.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/export-profiles.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/export-manifest.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/export-api.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/patch-generator.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>

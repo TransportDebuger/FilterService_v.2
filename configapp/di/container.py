@@ -44,10 +44,6 @@ from application.use_cases.sync_comparison_list import SyncComparisonListUseCase
 from application.use_cases.get_comparison_records import GetComparisonRecordsUseCase
 from application.use_cases.update_comparison_list import UpdateComparisonListOrchestrator
 
-from web.controller.comparison_controller import ComparisonController, comparison_bp
-from application.use_cases.get_comparison_records import GetComparisonRecordsUseCase
-
-
 logger = logging.getLogger(__name__)
 
 class Container:
@@ -200,24 +196,12 @@ class Container:
 
     @property
     def jwt_provider(self) -> JwtTokenProvider:
-        """Предоставляет провайдер JWT для middleware аутентификации."""
         return self._jwt_provider
 
     @property
     def export_config_repository(self) -> SqliteExportConfigRepository:
-        """Предоставляет репозиторий профилей обмена для контроллеров."""
         return self._export_config_repo
 
-    @property
-    def comparison_repository(self) -> SqliteComparisonRepository:
-        """Предоставляет репозиторий списков сравнения для контроллеров."""
-        return self._comparison_repo
-
-    # Фабрики Use Cases
-    def get_comparison_records_use_case(self) -> GetComparisonRecordsUseCase:
-        return GetComparisonRecordsUseCase(self._comparison_repo)
-
-    # Прямой доступ для Web
     @property
     def comparison_repository(self) -> SqliteComparisonRepository:
         return self._comparison_repo
